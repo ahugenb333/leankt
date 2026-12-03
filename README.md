@@ -47,3 +47,10 @@ gradlew.bat :leankt-compiler-plugin:test
 ```
 
 Those tests compile small `@Verified` programs with the plugin. The differential test then runs the same functions on the JVM and evaluates the emitted Lean definitions. The test fails when a result disagrees. `lake` has to be installed for that test.
+
+## Continuous integration
+
+GitHub Actions runs both of those checks. The workflow installs JDK 17 and Lean 4.36.0, then:
+
+1. `leankt-core`: `./gradlew :leankt-compiler-plugin:test`, including the differential test.
+2. `leankt-example`: `./gradlew check`, which compiles the Kotlin, runs the JVM tests, and runs `lake build` on the proofs.
