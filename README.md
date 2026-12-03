@@ -8,7 +8,7 @@ The full rules are in [leankt-core/docs/design.md](leankt-core/docs/design.md). 
 
 LeanKt is released under the [MIT license](LICENSE).
 
-When `lake` fails on generated Lean, the message names the Kotlin file and function. Reporting a prover result against the source follows an idea from JetBrains' [SnaKt](https://github.com/JetBrains/SnaKt). LeanKt does not include SnaKt's code.
+Typechecking the generated Lean before the proofs, and naming the Kotlin function when `lake` fails, follows JetBrains' [SnaKt](https://github.com/JetBrains/SnaKt): conversion runs before the slower verifier, and a prover result is reported against the source. LeanKt does not include SnaKt's code.
 
 ## What can be converted and proved
 
@@ -64,11 +64,12 @@ gradlew.bat check
 
 On macOS or Linux, use `./gradlew check`.
 
-`check` does three things:
+`check` does four things:
 
 1. Compiles `src/main/kotlin` and writes `lean/Generated`. That directory is generated. Do not edit it.
 2. Runs the JVM tests in `src/test`.
-3. Runs `lake build` in `lean`. That checks `lean/Proofs.lean` against the generated definitions. A failure in a generated definition names the Kotlin function, then prints the `lake` output. A `sorry`, a failed proof, or a missing `lake` fails the build.
+3. Runs `leanDefinitions`, which typechecks every generated Lean file and does not read `Proofs.lean`.
+4. Runs `leanCheck`, a `lake build` in `lean`. That checks `lean/Proofs.lean` against the generated definitions. A failure in a generated definition names the Kotlin function, then prints the `lake` output. A `sorry`, a failed proof, or a missing `lake` fails the build.
 
 ## Test the translator
 
@@ -85,4 +86,4 @@ Those tests compile small `@Verified` programs with the plugin. The differential
 GitHub Actions runs both of those checks. The workflow installs JDK 17 and Lean 4.36.0, then:
 
 1. `leankt-core`: `./gradlew :leankt-compiler-plugin:test`, including the differential test.
-2. `leankt-example`: `./gradlew check`, which compiles the Kotlin, runs the JVM tests, and runs `lake build` on the proofs.
+2. `leankt-example`: `./gradlew check`, which compiles the Kotlin, runs the JVM tests, typechecks the generated Lean, and runs `lake build` on the proofs.

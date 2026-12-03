@@ -6,6 +6,7 @@ import org.gradle.api.Project
 import org.gradle.api.file.DirectoryProperty
 import org.gradle.api.provider.Property
 import org.gradle.api.provider.Provider
+import org.gradle.api.tasks.Exec
 import org.gradle.api.tasks.Internal
 import org.gradle.api.tasks.TaskAction
 import org.gradle.process.ExecOperations
@@ -66,16 +67,38 @@ class LeanKtGradlePlugin : KotlinCompilerPluginSupportPlugin {
         extension.modulePrefix.convention("Generated")
 
         target.plugins.withId("org.jetbrains.kotlin.jvm") {
+            val leanDefinitions = target.tasks.register("leanDefinitions", Exec::class.java) { task ->
+                task.group = "verification"
+                task.description = "Typechecks the generated Lean definitions. Does not check hand-written proofs."
+                task.workingDir(extension.leanDirectory)
+                task.commandLine(lakeExecutable(), "build")
+                val elanBin = File(System.getProperty("user.home"), ".elan/bin")
+                if (elanBin.isDirectory) {
+                    val path = System.getenv("Path") ?: System.getenv("PATH").orEmpty()
+                    task.environment("Path", elanBin.absolutePath + File.pathSeparator + path)
+                }
+                task.onlyIf {
+                    val dir = extension.leanDirectory.get().asFile
+                    lakeFileExists(dir) &&
+                        GeneratedModules.leanFiles(dir, extension.modulePrefix.get()).isNotEmpty()
+                }
+                task.doFirst {
+                    val dir = extension.leanDirectory.get().asFile
+                    val modules = GeneratedModules.moduleArguments(dir, extension.modulePrefix.get())
+                    task.commandLine(listOf(lakeExecutable()) + "build" + modules)
+                }
+            }
             val leanCheck = target.tasks.register("leanCheck", LeanCheckTask::class.java) { task ->
                 task.group = "verification"
                 task.description = "Runs lake build on the Lean proofs for this project."
                 task.leanDirectory.set(extension.leanDirectory)
                 task.onlyIf {
                     val dir = extension.leanDirectory.get().asFile
-                    dir.resolve("lakefile.lean").exists() || dir.resolve("lakefile.toml").exists()
+                    lakeFileExists(dir)
                 }
             }
-            leanCheck.configure { it.dependsOn(target.tasks.named("compileKotlin")) }
+            leanDefinitions.configure { it.dependsOn(target.tasks.named("compileKotlin")) }
+            leanCheck.configure { it.dependsOn(leanDefinitions) }
             target.tasks.matching { it.name == "check" }.configureEach { it.dependsOn(leanCheck) }
         }
     }
@@ -116,3 +139,6 @@ private fun lakeExecutable(): String {
         ?.absolutePath
         ?: "lake"
 }
+
+private fun lakeFileExists(dir: File): Boolean =
+    dir.resolve("lakefile.lean").exists() || dir.resolve("lakefile.toml").exists()

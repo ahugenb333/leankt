@@ -286,8 +286,7 @@ leankt {
 }
 ```
 
-`leanCheck` runs `lake build` in `leanDirectory` after Kotlin compilation and is attached to
-`check`.
+`leanDefinitions` typechecks every generated module after Kotlin compilation and does not read the proofs. `leanCheck` runs `lake build` in `leanDirectory` after that and is attached to `check`.
 
 ### Conventions followed
 
@@ -325,13 +324,9 @@ hand-written.
 
 ### 1. Pipeline honesty
 
-No new Kotlin. `check` builds `Proofs` only, so a new generated file is not typechecked until
-`Proofs.lean` imports it.
+`leanDefinitions` typechecks every generated module after `compileKotlin` and does not read `Proofs.lean`. `leanCheck` stays the proof gate and still fails on `sorry`.
 
-- A Gradle task runs `lake build Generated` after `compileKotlin`. `leanCheck` stays the proof
-  gate and still fails on `sorry`.
-- Stale files under `lean/Generated` are deleted when the Kotlin file that produced them is
-  gone.
+- Stale files under `lean/Generated` are deleted when the Kotlin file that produced them is gone.
 
 ### 2. Same-file mutual recursion
 
