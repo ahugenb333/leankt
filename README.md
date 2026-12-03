@@ -6,6 +6,8 @@ The Kotlin that runs is the Kotlin you wrote. Lean sees a translation of it. The
 
 The verified subset is small on purpose. The rules are in [leankt-core/docs/design.md](leankt-core/docs/design.md). Anything outside the subset is a compile error on the Kotlin line.
 
+LeanKt is released under the [MIT license](LICENSE).
+
 ## Layout
 
 | Directory | What it is |
