@@ -219,7 +219,7 @@ value the theorem describes.* What that rests on:
 
 **Closing obvious holes**
 
-- `leanCheck` fails on `sorry`, not just on errors, by building with warnings as errors.
+- `leanCheck` fails on `sorry` by building with warnings as errors, and on any other axiom outside `propext`, `Classical.choice`, and `Quot.sound`, including `sorryAx` and `native_decide`. A public theorem that does not mention a generated definition fails too. Private lemmas are checked for axioms only.
 - `leanCheck` fails if `lake` is not installed. It never skips silently.
 
 ## Compiler plugin design
