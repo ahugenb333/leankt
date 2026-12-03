@@ -1,51 +1,29 @@
 # LeanKt
 
-LeanKt checks proofs about ordinary Kotlin. You mark a function or a sealed type with `@Verified`. A Kotlin compiler plugin writes a Lean 4 definition of that code while kotlinc compiles it to JVM bytecode. You write theorems about the generated definitions in Lean. `gradlew check` runs those proofs, and the build fails when a proof does not go through.
+LeanKt checks hand-written Lean proofs about a small subset of Kotlin. You write functions in that subset and mark them `@Verified`. A compiler plugin writes a Lean 4 definition of that code while kotlinc compiles the same function to JVM bytecode. You write the theorems in Lean. `gradlew check` runs them, and the build fails when a proof does not go through.
 
-The Kotlin that runs is the Kotlin you wrote. Lean sees a translation of it. The translation is the trusted part: a proof shows that the generated Lean definition has the property you stated.
+The function that runs is the function you wrote. Lean sees a translation of it. The translation is the trusted part: a proof shows that the generated definition has the property you stated. It does not show that an arbitrary Kotlin program has that property. A marked function outside the subset is a compile error on that line. Unmarked code is not verified, and it can call a verified function.
 
-The full rules are in [leankt-core/docs/design.md](leankt-core/docs/design.md). [purifier-skill/SKILL.md](purifier-skill/SKILL.md) is the procedure for rewriting ordinary Kotlin into this subset.
+## Documentation
 
-LeanKt is released under the [MIT license](LICENSE).
-
-Typechecking the generated Lean before the proofs, and naming the Kotlin function when `lake` fails, follows JetBrains' [SnaKt](https://github.com/JetBrains/SnaKt): conversion runs before the slower verifier, and a prover result is reported against the source. LeanKt does not include SnaKt's code.
-
-## What can be converted and proved
-
-A piece of Kotlin can be converted when it is already, or can be rewritten as, a pure function in the verified subset. It can be proved when that function has been translated and a hand-written Lean theorem about the generated definition checks.
-
-Converted code looks like this:
-
-- Types are `Int`, `Boolean`, or a verified data type. A verified data type is a non-generic `sealed interface` in one file, whose direct subtypes are `data class` or `data object` values with `val` properties only.
-- Functions are top-level, with an explicit return type, no receiver, no generics, no default arguments, and no `vararg`.
-- The body is an expression, or `val` declarations followed by one `return`.
-- `if` / `else` is an expression. `when (x)` matches a sealed value with one `is` branch per subtype and no `else`.
-- Recursion is a direct call on a field taken from that `when`. `append`, `reverse`, and `length` in `leankt-example` are this shape.
-- `Int` can use `+`, `-`, `*`, unary `-`, and `<`, `<=`, `>`, `>=`, `==`, `!=`. `Boolean` can use `&&`, `||`, `!`, `==`, and `!=`. `Int` arithmetic wraps, and the theorem has to hold with that wrapping.
-
-`@Verified` goes on the sealed interface and on each of those functions. Anything they call must itself be verified. `gradlew check` then runs the Lean proofs. A proof that does not go through fails the build.
-
-A loop that peels one constructor, or a method that only computes, can be rewritten into the shape above. The result is what gets proved. The original `var` or method call site stays as ordinary Kotlin and calls the verified function.
-
-## What cannot
-
-Anything outside the subset is a compile error on the Kotlin line. It is not translated, and there is nothing for Lean to prove.
-
-That includes `var`, assignment, loops left as loops, `throw`, `try`, `null`, generics, lambdas, extension functions, and member functions left as members. It includes `Long`, `String`, `Double`, collections, and the rest of the standard library. It includes `/` and `%`, because Kotlin throws on division by zero and Lean's `Int32` division returns `0`. It includes `==` on a data type. A sealed subtype such as `Cons` cannot be used as a type of its own. Two verified functions cannot call each other in a cycle, and verified code cannot call ordinary Kotlin.
-
-Lean also rejects a recursive function when it cannot see that the function ends. `leanCheck` names the Kotlin function and then prints the `lake` output. LeanKt does not emit `partial`, so an unproved recursive function is not a verified function with a hole in it.
-
-Code that cannot move stays in a normal Kotlin shell. A function that reads a file and then reverses a list keeps the read in the shell. Only the reverse can be converted and proved.
-
-## Layout
-
-| Directory | What it is |
+| Document | What it answers |
 | --- | --- |
-| `leankt-core` | The `@Verified` annotation, the compiler plugin, and the Gradle plugin. |
-| `leankt-example` | Proved programs: a list, a tree, an expression evaluator, and insertion sort. |
-| `purifier-skill` | How to rewrite ordinary Kotlin into the verified subset. |
+| [leankt-core/docs/design.md](leankt-core/docs/design.md) | The subset, how Kotlin becomes Lean, what a proof does and does not cover, and the [roadmap](leankt-core/docs/design.md#roadmap). |
+| [leankt-example/CATALOG.md](leankt-example/CATALOG.md) | The proved programs: a list, a tree, an expression evaluator, and insertion sort, with the Kotlin and the theorem statements. |
+| [purifier-skill/SKILL.md](purifier-skill/SKILL.md) | How to rewrite Kotlin into the subset. The design doc wins when the two disagree. |
+| [purifier-skill/examples.md](purifier-skill/examples.md) | Before-and-after rewrites, including a loop turned into recursion. |
+| [leankt-core/README.md](leankt-core/README.md) | The annotation, the compiler plugin, and the Gradle plugin. |
+| [LICENSE](LICENSE) | The MIT license. |
 
-`leankt-example` consumes `leankt-core` through a Gradle included build. The plugin id is `io.github.ahugenb333.leankt`. What each program proves is written up in [leankt-example/CATALOG.md](leankt-example/CATALOG.md).
+## The subset
+
+The allowed and rejected lists are [Verified subset v0](leankt-core/docs/design.md#verified-subset-v0). A verified function uses `Int`, `Boolean`, or a sealed data type declared in one file. The body is `if`, an exhaustive `when`, and a recursive call on a field taken from that `when`. `Int` arithmetic wraps. `@Verified` goes on the sealed interface and on each function, and anything they call must itself be verified.
+
+Three limits are easy to miss. `/` and `%` are rejected, because Kotlin throws on division by zero and Lean's `Int32` division returns `0`. Two verified functions cannot call each other in a cycle. Lean also rejects a recursive function when it cannot see that the function ends. `leanCheck` names the Kotlin function and then prints the `lake` output. LeanKt does not emit `partial`.
+
+Code that cannot move stays unmarked. A function that reads a file and then reverses a list keeps the read outside `@Verified`. Only the reverse can be translated and proved. The [purifier skill](purifier-skill/SKILL.md) is that rewrite.
+
+`leankt-example` consumes `leankt-core` through a Gradle included build. The plugin id is `io.github.ahugenb333.leankt`.
 
 ## Requirements
 
@@ -87,3 +65,5 @@ GitHub Actions runs both of those checks. The workflow installs JDK 17 and Lean 
 
 1. `leankt-core`: `./gradlew :leankt-compiler-plugin:test`, including the differential test.
 2. `leankt-example`: `./gradlew check`, which compiles the Kotlin, runs the JVM tests, typechecks the generated Lean, and runs `lake build` on the proofs.
+
+Typechecking the generated Lean before the proofs, and naming the Kotlin function when `lake` fails, follows an idea from JetBrains' [SnaKt](https://github.com/JetBrains/SnaKt). LeanKt does not include SnaKt's code.

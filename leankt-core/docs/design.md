@@ -2,8 +2,8 @@
 
 Status: subset v0 is implemented. `leankt-example` proves a list, a tree, an expression evaluator, and insertion sort with Lean 4.36, and `gradlew check` runs the proofs.
 
-LeanKt lets you write ordinary Kotlin, mark parts of it `@Verified`, and prove properties of
-those parts in Lean 4. A Kotlin compiler plugin translates the marked code into Lean
+LeanKt lets you write a small subset of Kotlin, mark it `@Verified`, and prove properties of
+the generated Lean in Lean 4. A Kotlin compiler plugin translates the marked code into Lean
 definitions during normal compilation. You write theorems about those definitions in Lean, and
 the Gradle build fails if a proof does not check.
 
