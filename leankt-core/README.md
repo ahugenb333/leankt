@@ -1,5 +1,7 @@
 # LeanKt
 
+How to build and check the example is in the [repository README](../README.md).
+
 LeanKt translates a restricted subset of Kotlin into Lean 4 during compilation, so the code you prove things about is the code that runs on the JVM.
 
 The design is in [docs/design.md](docs/design.md).
