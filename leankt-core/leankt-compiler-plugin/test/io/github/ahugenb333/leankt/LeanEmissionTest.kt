@@ -20,6 +20,7 @@ class LeanEmissionTest {
             paths.filter { it.toString().endsWith(".lean") }.findFirst().orElseThrow().readText()
         }
         assertTrue(generated.contains("inductive IntList where"), generated)
+        assertTrue(generated.contains("-- leankt: Input.kt append"), generated)
         assertTrue(generated.contains("def append"), generated)
         assertTrue(generated.contains("def reverse"), generated)
         assertTrue(generated.contains("def length"), generated)

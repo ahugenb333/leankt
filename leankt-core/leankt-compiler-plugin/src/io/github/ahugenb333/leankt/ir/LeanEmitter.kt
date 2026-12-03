@@ -75,7 +75,7 @@ private class LeanEmitter(private val modulePrefix: String) {
         val functions = file.declarations.filterIsInstance<IrSimpleFunction>().filter { it.hasVerified() }
         if (sealedTypes.isEmpty() && functions.isEmpty()) return null
 
-        val inductives = sealedTypes.map { renderInductive(it, classes) }
+        val inductives = sealedTypes.map { renderInductive(it, classes, fileName(file)) }
         val ordered = orderFunctions(functions)
         val imports = referencedFiles(file, ordered)
             .map { moduleName(it) }
@@ -101,6 +101,7 @@ private class LeanEmitter(private val modulePrefix: String) {
                 appendLine()
             }
             ordered.forEach { function ->
+                appendLine("-- leankt: ${fileName(file)} ${function.name.asString()}")
                 appendLine(renderFunction(function))
                 appendLine()
             }
@@ -115,7 +116,7 @@ private class LeanEmitter(private val modulePrefix: String) {
         return File(outputDir, relative)
     }
 
-    private fun renderInductive(sealedType: IrClass, classes: List<IrClass>): String {
+    private fun renderInductive(sealedType: IrClass, classes: List<IrClass>, kotlinFile: String): String {
         if (sealedType.kind != ClassKind.INTERFACE) fail("${sealedType.name} is @Verified but is not a sealed interface")
         val subtypes = classes.filter { subtype ->
             subtype.superTypes.any { it.classFqName == sealedType.fqNameWhenAvailable }
@@ -123,6 +124,7 @@ private class LeanEmitter(private val modulePrefix: String) {
         if (subtypes.isEmpty()) fail("${sealedType.name} has no data subtypes in this file")
         val name = leanName(sealedType.name.asString())
         return buildString {
+            appendLine("-- leankt: $kotlinFile ${sealedType.name.asString()}")
             appendLine("inductive $name where")
             for (subtype in subtypes) {
                 val fields = constructorFields(subtype)

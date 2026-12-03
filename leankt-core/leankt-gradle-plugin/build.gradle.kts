@@ -38,6 +38,10 @@ buildConfig {
     )
 }
 
+tasks.test {
+    useJUnitPlatform()
+}
+
 gradlePlugin {
     plugins {
         create("leanKt") {
