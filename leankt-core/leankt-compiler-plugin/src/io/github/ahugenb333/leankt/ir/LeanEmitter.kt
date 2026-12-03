@@ -240,6 +240,10 @@ private class LeanEmitter(private val modulePrefix: String) {
             )
         }
         val name = owner.name.asString()
+        when (name) {
+            "unaryMinus" -> return LeanTerm.Prefix("-", translate(call.singleOperand(), scope))
+            "not" -> return LeanTerm.Prefix("!", translate(call.singleOperand(), scope))
+        }
         if (name in setOf("less", "lessOrEqual", "greater", "greaterOrEqual", "compareTo")) {
             return compare(call, comparisonOperator(name), scope)
         }

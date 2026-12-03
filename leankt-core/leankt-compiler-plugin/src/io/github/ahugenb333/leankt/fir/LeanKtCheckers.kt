@@ -31,6 +31,7 @@ import org.jetbrains.kotlin.fir.declarations.utils.isSealed
 import org.jetbrains.kotlin.fir.expressions.FirAnnotation
 import org.jetbrains.kotlin.fir.expressions.FirBlock
 import org.jetbrains.kotlin.fir.expressions.FirBooleanOperatorExpression
+import org.jetbrains.kotlin.fir.expressions.FirComparisonExpression
 import org.jetbrains.kotlin.fir.expressions.FirEqualityOperatorCall
 import org.jetbrains.kotlin.fir.expressions.FirExpression
 import org.jetbrains.kotlin.fir.expressions.FirFunctionCall
@@ -225,6 +226,13 @@ private fun checkExpression(expression: FirExpression, scope: Scope) {
         is FirTypeOperatorCall -> report(expression.source, LeanKtMessages.EXPRESSION)
         is FirWhenExpression -> checkWhen(expression, scope)
         is FirEqualityOperatorCall -> checkEquality(expression, scope)
+        is FirComparisonExpression -> {
+            if (expression.operation !in COMPARISON_OPERATIONS) {
+                report(expression.source, LeanKtMessages.EXPRESSION)
+            } else {
+                checkCall(expression.compareToCall, scope)
+            }
+        }
         is FirBooleanOperatorExpression -> {
             checkExpression(expression.leftOperand, scope)
             checkExpression(expression.rightOperand, scope)
@@ -531,3 +539,10 @@ private fun ConeKotlinType.kind(session: FirSession): TypeKind {
 private val INT_OPERATORS = setOf("plus", "minus", "times", "unaryMinus")
 private val INT_DIVISION = setOf("div", "rem", "mod")
 private val COMPARISONS = setOf("less", "lessOrEqual", "greater", "greaterOrEqual")
+
+private val COMPARISON_OPERATIONS = setOf(
+    FirOperation.LT,
+    FirOperation.GT,
+    FirOperation.LT_EQ,
+    FirOperation.GT_EQ,
+)
