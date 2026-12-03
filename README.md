@@ -4,9 +4,36 @@ LeanKt checks proofs about ordinary Kotlin. You mark a function or a sealed type
 
 The Kotlin that runs is the Kotlin you wrote. Lean sees a translation of it. The translation is the trusted part: a proof shows that the generated Lean definition has the property you stated.
 
-The verified subset is small on purpose. The rules are in [leankt-core/docs/design.md](leankt-core/docs/design.md). Anything outside the subset is a compile error on the Kotlin line.
+The full rules are in [leankt-core/docs/design.md](leankt-core/docs/design.md). [purifier-skill/SKILL.md](purifier-skill/SKILL.md) is the procedure for rewriting ordinary Kotlin into this subset.
 
 LeanKt is released under the [MIT license](LICENSE).
+
+## What can be converted and proved
+
+A piece of Kotlin can be converted when it is already, or can be rewritten as, a pure function in the verified subset. It can be proved when that function has been translated and a hand-written Lean theorem about the generated definition checks.
+
+Converted code looks like this:
+
+- Types are `Int`, `Boolean`, or a verified data type. A verified data type is a non-generic `sealed interface` in one file, whose direct subtypes are `data class` or `data object` values with `val` properties only.
+- Functions are top-level, with an explicit return type, no receiver, no generics, no default arguments, and no `vararg`.
+- The body is an expression, or `val` declarations followed by one `return`.
+- `if` / `else` is an expression. `when (x)` matches a sealed value with one `is` branch per subtype and no `else`.
+- Recursion is a direct call on a field taken from that `when`. `append`, `reverse`, and `length` in `leankt-example` are this shape.
+- `Int` can use `+`, `-`, `*`, unary `-`, and `<`, `<=`, `>`, `>=`, `==`, `!=`. `Boolean` can use `&&`, `||`, `!`, `==`, and `!=`. `Int` arithmetic wraps, and the theorem has to hold with that wrapping.
+
+`@Verified` goes on the sealed interface and on each of those functions. Anything they call must itself be verified. `gradlew check` then runs the Lean proofs. A proof that does not go through fails the build.
+
+A loop that peels one constructor, or a method that only computes, can be rewritten into the shape above. The result is what gets proved. The original `var` or method call site stays as ordinary Kotlin and calls the verified function.
+
+## What cannot
+
+Anything outside the subset is a compile error on the Kotlin line. It is not translated, and there is nothing for Lean to prove.
+
+That includes `var`, assignment, loops left as loops, `throw`, `try`, `null`, generics, lambdas, extension functions, and member functions left as members. It includes `Long`, `String`, `Double`, collections, and the rest of the standard library. It includes `/` and `%`, because Kotlin throws on division by zero and Lean's `Int32` division returns `0`. It includes `==` on a data type. A sealed subtype such as `Cons` cannot be used as a type of its own. Two verified functions cannot call each other in a cycle, and verified code cannot call ordinary Kotlin.
+
+Lean also rejects a recursive function when it cannot see that the function ends. That failure is at `lake build`, on the generated definition. LeanKt does not emit `partial`, so an unproved recursive function is not a verified function with a hole in it.
+
+Code that cannot move stays in a normal Kotlin shell. A function that reads a file and then reverses a list keeps the read in the shell. Only the reverse can be converted and proved.
 
 ## Layout
 
@@ -14,6 +41,7 @@ LeanKt is released under the [MIT license](LICENSE).
 | --- | --- |
 | `leankt-core` | The `@Verified` annotation, the compiler plugin, and the Gradle plugin. |
 | `leankt-example` | Proved programs: a list, a tree, an expression evaluator, and insertion sort. |
+| `purifier-skill` | How to rewrite ordinary Kotlin into the verified subset. |
 
 `leankt-example` consumes `leankt-core` through a Gradle included build. The plugin id is `io.github.ahugenb333.leankt`. What each program proves is written up in [leankt-example/CATALOG.md](leankt-example/CATALOG.md).
 
