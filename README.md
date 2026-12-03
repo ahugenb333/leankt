@@ -11,9 +11,9 @@ The verified subset is small on purpose. The rules are in [leankt-core/docs/desi
 | Directory | What it is |
 | --- | --- |
 | `leankt-core` | The `@Verified` annotation, the compiler plugin, and the Gradle plugin. |
-| `leankt-example` | A program that uses the plugin: an `IntList`, JVM tests, and Lean proofs. |
+| `leankt-example` | Proved programs: a list, a tree, an expression evaluator, and insertion sort. |
 
-`leankt-example` consumes `leankt-core` through a Gradle included build. The plugin id is `io.github.ahugenb333.leankt`.
+`leankt-example` consumes `leankt-core` through a Gradle included build. The plugin id is `io.github.ahugenb333.leankt`. What each program proves is written up in [leankt-example/CATALOG.md](leankt-example/CATALOG.md).
 
 ## Requirements
 

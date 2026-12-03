@@ -513,9 +513,12 @@ private fun isDirectDataSubtype(subtype: ClassId, sealedType: ClassId?, session:
 
 private fun isConstructorProperty(classId: ClassId, name: Name, session: FirSession): Boolean {
     val klass = regularClass(classId, session) ?: return false
-    return klass.declarations.filterIsInstance<FirVariable>().any { property ->
+    val fromProperty = klass.declarations.filterIsInstance<FirVariable>().any { property ->
         property.name == name && !property.isVar && property.source?.kind == KtFakeSourceElementKind.PropertyFromParameter
     }
+    if (fromProperty) return true
+    val constructor = klass.primaryConstructorIfAny(session) ?: return false
+    return constructor.valueParameterSymbols.any { it.name == name }
 }
 
 private enum class TypeKind { INT, BOOLEAN, SEALED, DATA_SUBTYPE, OTHER }
