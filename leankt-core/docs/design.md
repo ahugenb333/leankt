@@ -1,6 +1,6 @@
 # LeanKt design
 
-Status: first implementation. `leankt-example` translates `IntList` to Lean 4.36, and `gradlew check` runs the proofs.
+Status: subset v0 is implemented. `leankt-example` proves a list, a tree, an expression evaluator, and insertion sort with Lean 4.36, and `gradlew check` runs the proofs.
 
 LeanKt lets you write ordinary Kotlin, mark parts of it `@Verified`, and prove properties of
 those parts in Lean 4. A Kotlin compiler plugin translates the marked code into Lean
@@ -317,15 +317,86 @@ leankt {
 
 ## Roadmap
 
-Roughly in order of value:
+The first pass is done: subset v0, `gradlew check` running `lake build`, differential tests,
+CI, the purifier skill, and the catalog. Each later iteration keeps the same rule. If the
+Lean would not mean what the Kotlin means, the construct stays a compile error. Every new
+translation gets an emission test and a JVM-vs-Lean differential check. Theorems stay
+hand-written.
 
-1. Generics, and `List` mapped to Lean's `List`.
-2. `T?` as `Option T`, with `?.`, `?:` and smart casts.
-3. `==` on data types, `Long`, and `/` and `%` with a proof obligation that the divisor is
-   non-zero.
-4. `requires { }` and `ensures { }` contracts in Kotlin, emitted as theorem statements.
-5. Non-structural recursion with a Kotlin-side termination measure; mutual recursion.
-6. Cross-module verification.
-7. A `leanMain` source set in the style of Kotlin Multiplatform, with `expect` declarations as
-   specifications.
-8. An SMT backend for goals that do not need hand-written proofs.
+### 1. Pipeline honesty
+
+No new Kotlin. `check` builds `Proofs` only, so a new generated file is not typechecked until
+`Proofs.lean` imports it.
+
+- A Gradle task runs `lake build Generated` after `compileKotlin`. `leanCheck` stays the proof
+  gate and still fails on `sorry`.
+- Stale files under `lean/Generated` are deleted when the Kotlin file that produced them is
+  gone.
+
+### 2. Same-file mutual recursion
+
+Two verified functions in one file may call each other. The emitter writes one `def` after
+another and fails the compile when that order does not exist. Lean can accept the same pair
+as a `mutual` block when every recursive call is still on a field from a `when`, so no
+termination measure is required.
+
+- Detect a cycle and emit `mutual def ... end` instead of failing.
+- Keep the compile error when a call in the cycle is not structural.
+- Functions that call each other across two Kotlin files stay rejected. Lean imports cannot
+  be cyclic, so those definitions have to share a file.
+- Add one catalog pair, such as `even` and `odd` on a Peano-style natural, with a theorem
+  that uses both.
+
+### 3. Polymorphic verified data
+
+One generic list, written as verified sealed data, instead of another `IntList`. This does
+not map `kotlin.collections.List`, because `get` and `first` throw.
+
+- Allow a type parameter on a verified sealed type and on a top-level verified function.
+  Arguments must already be allowed types.
+- Emit a Lean polymorphic `inductive` and polymorphic `def`.
+- `kotlin.collections.List` stays a compile error.
+- Replace the catalog's `IntList` only if the generic list can carry the existing `append`,
+  `reverse`, `length`, and sort theorems. Otherwise add one generic program beside it.
+
+### 4. Structural equality
+
+`==` on verified data is rejected today. Kotlin data-class equality is structural, and Lean
+can decide that when every field is `Int`, `Boolean`, or more verified data.
+
+- Emit a decidable equality that follows the constructors.
+- Keep rejecting `==` when any field has no such equality.
+- Add one catalog theorem that needs it.
+
+### 5. `Long` as `Int64`
+
+Same wrapping story as `Int` to `Int32`. `+`, `-`, `*`, unary minus, and comparisons only.
+Division stays rejected. Differential tests include overflow, not only small values.
+
+### 6. Division by a known constant
+
+Allow `/` and `%` when the divisor is a compile-time constant other than `0`, and reject
+`Int.MIN_VALUE / -1` and `Long.MIN_VALUE / -1`, where Kotlin throws and Lean returns the
+minimum value. A variable divisor stays a compile error until a later proof obligation
+exists. School-arithmetic rules are not encoded; many of them are false for wrapping
+integers.
+
+### 7. Nullable as `Option`
+
+`T?` becomes `Option T`. `?.` and `?:` become `Option` elimination. Smart casts stay
+rejected. `!!` stays rejected because it throws.
+
+### Later
+
+These change the product, not just the subset, and are not sequenced:
+
+- `requires { }` and `ensures { }` in Kotlin, emitted as theorem statements. Proofs would
+  still be written in Lean.
+- A termination measure for recursion Lean cannot see structurally, including mutual
+  recursion that is not a `when` on a field.
+- Verified references across Gradle modules. A cycle between files stays impossible, because
+  Lean imports cannot be cyclic.
+- `String`, `Double`, arrays, `var`, loops, and exceptions. No faithful encoding is in hand.
+- An SMT backend for goals that do not need induction.
+- Publishing to the Plugin Portal and Maven Central. That waits on a non-snapshot version
+  and credentials. It does not expand what can be proved.
