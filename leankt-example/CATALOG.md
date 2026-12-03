@@ -1,6 +1,6 @@
 # Catalog
 
-Four programs in this project are checked by `gradlew check`. Each one is ordinary Kotlin marked `@Verified`. The plugin emits a Lean definition, and the theorems in [lean/Proofs.lean](lean/Proofs.lean) are proved about that definition. A false theorem, or a function that no longer has the stated property, fails the build.
+Four programs in this project are checked by `gradlew check`. Each one is Kotlin written in the verified subset and marked `@Verified`. The plugin emits a Lean definition, and the theorems in [lean/Proofs.lean](lean/Proofs.lean) are proved about that definition. A false theorem, or a function that no longer has the stated property, fails the build.
 
 The proofs are about the generated Lean. The Kotlin that runs is the same source. These inputs are small on purpose: the theorems cover every value by induction, so they do not build a large list or tree.
 
