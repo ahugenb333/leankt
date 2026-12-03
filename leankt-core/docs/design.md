@@ -313,7 +313,7 @@ leankt {
 - **No cycles between files.** Lean imports cannot be cyclic, so two Kotlin files whose
   verified code refers to each other are not supported.
 - **Single module.** Verified code cannot refer to verified code in another Gradle module.
-- **Termination errors point at Lean,** not at the Kotlin source.
+- **Termination errors name the Kotlin function.** `leanCheck` reads a marker in the generated Lean, prints that function and source file, and then prints the raw `lake` output. A failure in `Proofs.lean` is reported as the hand-written theorems.
 
 ## Roadmap
 

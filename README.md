@@ -8,6 +8,8 @@ The full rules are in [leankt-core/docs/design.md](leankt-core/docs/design.md). 
 
 LeanKt is released under the [MIT license](LICENSE).
 
+When `lake` fails on generated Lean, the message names the Kotlin file and function. Reporting a prover result against the source follows an idea from JetBrains' [SnaKt](https://github.com/JetBrains/SnaKt). LeanKt does not include SnaKt's code.
+
 ## What can be converted and proved
 
 A piece of Kotlin can be converted when it is already, or can be rewritten as, a pure function in the verified subset. It can be proved when that function has been translated and a hand-written Lean theorem about the generated definition checks.
@@ -31,7 +33,7 @@ Anything outside the subset is a compile error on the Kotlin line. It is not tra
 
 That includes `var`, assignment, loops left as loops, `throw`, `try`, `null`, generics, lambdas, extension functions, and member functions left as members. It includes `Long`, `String`, `Double`, collections, and the rest of the standard library. It includes `/` and `%`, because Kotlin throws on division by zero and Lean's `Int32` division returns `0`. It includes `==` on a data type. A sealed subtype such as `Cons` cannot be used as a type of its own. Two verified functions cannot call each other in a cycle, and verified code cannot call ordinary Kotlin.
 
-Lean also rejects a recursive function when it cannot see that the function ends. That failure is at `lake build`, on the generated definition. LeanKt does not emit `partial`, so an unproved recursive function is not a verified function with a hole in it.
+Lean also rejects a recursive function when it cannot see that the function ends. `leanCheck` names the Kotlin function and then prints the `lake` output. LeanKt does not emit `partial`, so an unproved recursive function is not a verified function with a hole in it.
 
 Code that cannot move stays in a normal Kotlin shell. A function that reads a file and then reverses a list keeps the read in the shell. Only the reverse can be converted and proved.
 
@@ -66,7 +68,7 @@ On macOS or Linux, use `./gradlew check`.
 
 1. Compiles `src/main/kotlin` and writes `lean/Generated`. That directory is generated. Do not edit it.
 2. Runs the JVM tests in `src/test`.
-3. Runs `lake build` in `lean`. That checks `lean/Proofs.lean` against the generated definitions. A `sorry`, a failed proof, or a missing `lake` fails the build.
+3. Runs `lake build` in `lean`. That checks `lean/Proofs.lean` against the generated definitions. A failure in a generated definition names the Kotlin function, then prints the `lake` output. A `sorry`, a failed proof, or a missing `lake` fails the build.
 
 ## Test the translator
 
